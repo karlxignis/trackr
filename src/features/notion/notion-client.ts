@@ -1,11 +1,11 @@
 import { Client, isFullPage, iterateAllDataSourceRows, type ClientOptions } from '@notionhq/client';
-import type { Creator } from '../../../shared/types/creator.js';
-import type { DatabaseRow } from '../types/types.js';
+import type { Creator } from '../../shared/types/creator.js';
+import type { DatabaseRow } from './types.js';
 
 const WATCHLIST_DATA_SOURCE_ID = '44127415-4027-805b-8896-000bb117a9b3';
 
 export interface NotionApiClient {
-    fetchCreators(): Promise<Creator[]>;
+    fetchWatchlist(): Promise<Creator[]>;
 }
 
 export class NotionClient implements NotionApiClient {
@@ -15,7 +15,7 @@ export class NotionClient implements NotionApiClient {
         this.client = new Client(options);
     }
 
-    async fetchCreators(): Promise<Creator[]> {
+    async fetchWatchlist(): Promise<Creator[]> {
         const rows = iterateAllDataSourceRows(this.client, {
             data_source_id: WATCHLIST_DATA_SOURCE_ID,
             result_type: 'page',
