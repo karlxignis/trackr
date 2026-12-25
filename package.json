@@ -25,5 +25,8 @@
     "@types/node": "^26.6.12",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "@notionhq/client": "^5.35.2"
   }
 }
