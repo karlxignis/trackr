@@ -1,4 +1,5 @@
 import type { CreatorPosts, Post } from '../../shared/types/post.js';
+import type { TregApiClient } from './client/api-client.js';
 import { loadTregClientOptions, type TregClientOptions } from './treg-client-options.js';
 import type { TikHubPostsResponse, TikHubVideo } from './types.js';
 
@@ -6,11 +7,8 @@ const POSTS_ENDPOINT = 'https://treg.to/call/tikhub.tiktok-app-v3-fetch-user-pos
 const MAX_PAGE_SIZE = 20;
 const MAX_EXTRA_PAGE_REQUESTS = 3;
 
-export interface TregApiClient {
-    fetchCreatorPosts(username: string): Promise<CreatorPosts | undefined>;
-}
-
 export class TikHubClient implements TregApiClient {
+    
     constructor(private readonly options: TregClientOptions = loadTregClientOptions()) {
         if (!Number.isSafeInteger(options.maxPostCount) || options.maxPostCount < 1) {
             throw new Error('MAX_POST_COUNT must be a positive integer.');
@@ -77,7 +75,9 @@ export class TikHubClient implements TregApiClient {
             const newestPosts = [...posts.values()]
                 .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime())
                 .slice(0, this.options.maxPostCount);
+
             return { username, posts: newestPosts };
+
         } catch (error) {
             const reason = error instanceof Error ? error.message : String(error);
             console.warn(`Could not fetch TikHub posts for @${handle}.`, { reason });

@@ -3,7 +3,12 @@ import { loadEnvFile } from 'node:process';
 import type { ClientOptions } from '@notionhq/client';
 import type { NotionReadOptions } from './types.js';
 
-export const loadsClientOptions = (): { clientOptions: ClientOptions; readOptions: NotionReadOptions } => {
+export interface NotionClientOptions {
+    clientOptions: ClientOptions;
+    readOptions: NotionReadOptions;
+}
+
+export const loadsNotionClientOptions = (): NotionClientOptions => {
     if (existsSync('.env')) {
         loadEnvFile();
     }

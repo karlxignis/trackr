@@ -1,11 +1,15 @@
-import { loadsClientOptions as loadClientOptions } from './features/notion/notion-client-options.js';
+import { loadsNotionClientOptions as loadNotionClientOptions } from './features/notion/notion-client-options.js';
 import { NotionClient } from './features/notion/notion-client.js';
+import { loadTregClientOptions } from './features/treg/treg-client-options.js';
+import { TikHubClient } from './features/treg/treg-client.js';
 
-const { clientOptions, readOptions } = loadClientOptions();
-const notion = new NotionClient(clientOptions, readOptions);
+const { clientOptions, readOptions } = loadNotionClientOptions();
+const tregClientOptions = loadTregClientOptions();
+const notionClient = new NotionClient(clientOptions, readOptions);
+const tregClient = new TikHubClient(tregClientOptions);
 const [watchlist, registeredOutliers] = await Promise.all([
-    notion.fetchWatchlist(),
-    notion.fetchOutliers(),
+    notionClient.fetchWatchlist(),
+    notionClient.fetchOutliers(),
 ]);
 
 console.log(`Loaded ${watchlist.length} creators and ${registeredOutliers.size} registered outlier IDs.`);
