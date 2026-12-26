@@ -25,13 +25,13 @@ export const loadsNotionClientOptions = (): NotionClientOptions => {
         throw new Error('Set NOTION_WATCHLIST_DATA_SOURCE_ID in the environment or .env.');
     }
 
-    const outliersDataSourceId = process.env.NOTION_OUTLIERS_DATA_SOURCE_ID?.trim();
-    if (!outliersDataSourceId) {
-        throw new Error('Set NOTION_OUTLIERS_DATA_SOURCE_ID in the environment or .env.');
+    const breakoutsDataSourceId = process.env.NOTION_BREAKOUTS_DATA_SOURCE_ID?.trim();
+    if (!breakoutsDataSourceId) {
+        throw new Error('Set NOTION_BREAKOUTS_DATA_SOURCE_ID in the environment or .env.');
     }
 
     return {
         clientOptions: { auth: token, notionVersion: '2026-12-01' },
-        readOptions: { watchlistDataSourceId, outliersDataSourceId, monitoringWindowHours: loadMonitoringWindowHours() },
+        readOptions: { watchlistDataSourceId, breakoutsDataSourceId, monitoringWindowHours: loadMonitoringWindowHours() },
     };
 };

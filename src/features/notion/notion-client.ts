@@ -6,7 +6,7 @@ import type { DatabaseRow, NotionReadOptions } from './types.js';
 
 export interface NotionApiClient {
     fetchWatchlist(): Promise<Creator[]>;
-    fetchOutliers(until?: Date): Promise<Set<string>>;
+    fetchBreakouts(until?: Date): Promise<Set<string>>;
 }
 
 export class NotionClient implements NotionApiClient {
@@ -36,10 +36,10 @@ export class NotionClient implements NotionApiClient {
         return creators;
     }
 
-    async fetchOutliers(until = new Date()): Promise<Set<string>> {
+    async fetchBreakouts(until = new Date()): Promise<Set<string>> {
         const { begin, end } = this.getTimeWindow(until);
         const rows = iterateAllDataSourceRows(this.client, {
-            data_source_id: this.readOptions.outliersDataSourceId,
+            data_source_id: this.readOptions.breakoutsDataSourceId,
             result_type: 'page',
             filter_properties: ['video_id'],
             filter: {
@@ -52,7 +52,7 @@ export class NotionClient implements NotionApiClient {
 
         const videoIds = new Set<string>();
         for await (const row of rows) {
-            const videoId = this.mapRowToVideoId(row);
+            const videoId = this.mapRowToBreakoutVideoId(row);
             if (videoId) {
                 videoIds.add(videoId);
             }
@@ -87,21 +87,21 @@ export class NotionClient implements NotionApiClient {
         return { notionPageId: row.id, username, profileUrl };
     };
 
-    private readonly mapRowToVideoId = (row: DatabaseRow): string | undefined => {
+    private readonly mapRowToBreakoutVideoId = (row: DatabaseRow): string | undefined => {
         if (!isFullPage(row)) {
-            console.warn('Skipping outlier row because its page properties are unavailable.', { rowId: row.id });
+            console.warn('Skipping breakout video row because its page properties are unavailable.', { rowId: row.id });
             return undefined;
         }
 
         const title = row.properties.video_id;
         if (title?.type !== 'title') {
-            console.warn('Skipping outlier row with a missing or invalid video_id column.', { rowId: row.id });
+            console.warn('Skipping breakout video row with a missing or invalid video_id column.', { rowId: row.id });
             return undefined;
         }
 
         const videoId = title.title.map(part => part.plain_text).join('').trim();
         if (!videoId) {
-            console.warn('Skipping outlier row with a blank video_id.', { rowId: row.id });
+            console.warn('Skipping breakout video row with a blank video_id.', { rowId: row.id });
             return undefined;
         }
 

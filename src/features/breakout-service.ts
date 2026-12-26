@@ -1,30 +1,30 @@
 import { getMonitoringWindow } from '../shared/monitoring-window.js';
 import type { CreatorPosts, Post } from '../shared/types/post.js';
 import type { CreatorStatisticsService } from './creator-statistics/creator-statistics-service.js';
-import { defaultOutlierDetectionOptions, type OutlierDetectionOptions } from './outlier/outlier-service-options.js';
-import type { OutlierDetectionService } from './outlier/outlier-service.js';
+import { defaultBreakoutDetectionOptions, type BreakoutDetectionOptions } from './breakout/breakout-service-options.js';
+import type { BreakoutDetectionService } from './breakout/breakout-service.js';
 
-export class CreatorOutlierService implements OutlierDetectionService, CreatorStatisticsService {
-    constructor(private readonly options: Readonly<OutlierDetectionOptions> = defaultOutlierDetectionOptions) {}
+export class CreatorBreakoutService implements BreakoutDetectionService, CreatorStatisticsService {
+    constructor(private readonly options: Readonly<BreakoutDetectionOptions> = defaultBreakoutDetectionOptions) {}
 
-    searchForOutliers(
+    searchForBreakoutVideos(
         { username, posts }: CreatorPosts,
-        registeredOutlierIds: ReadonlySet<string>,
+        registeredBreakoutIds: ReadonlySet<string>,
         until = new Date(),
     ): Post[] {
         const getPostsNewerThan = (time: Date): Post[] => posts.filter(post => post.publishedAt > time);
-        const { monitoringWindowHours, minBaselinePostCount, outlierMultiplier } = this.options;
+        const { monitoringWindowHours, minBaselinePostCount, breakoutMultiplier } = this.options;
         const { begin: windowStart, end: windowEnd } = getMonitoringWindow(until, monitoringWindowHours);
 
-        const outliers: Post[] = [];
+        const breakouts: Post[] = [];
         for (const candidate of getPostsNewerThan(windowStart)) {
-            if (candidate.publishedAt > windowEnd || registeredOutlierIds.has(candidate.awemeId)) {
+            if (candidate.publishedAt > windowEnd || registeredBreakoutIds.has(candidate.awemeId)) {
                 continue;
             }
 
             const baselinePosts = posts.filter(post => post.awemeId !== candidate.awemeId);
             if (baselinePosts.length < minBaselinePostCount) {
-                console.warn('Skipping outlier detection for a post with too few baseline posts.', {
+                console.warn('Skipping breakout video detection for a post with too few baseline posts.', {
                     username,
                     awemeId: candidate.awemeId,
                     baselineCount: baselinePosts.length,
@@ -38,7 +38,7 @@ export class CreatorOutlierService implements OutlierDetectionService, CreatorSt
                     return false;
                 }
 
-                console.warn('Skipping outlier detection for a post without a positive baseline median.', {
+                console.warn('Skipping breakout video detection for a post without a positive baseline median.', {
                     username,
                     awemeId: candidate.awemeId,
                     medianViews,
@@ -52,12 +52,12 @@ export class CreatorOutlierService implements OutlierDetectionService, CreatorSt
             }
 
             const multiplier = candidate.views / medianViews;
-            if (multiplier >= outlierMultiplier) {
-                outliers.push(candidate);
+            if (multiplier >= breakoutMultiplier) {
+                breakouts.push(candidate);
             }
         }
 
-        return outliers;
+        return breakouts;
     }
 
     calculateCreatorViewMedian({ username, posts }: CreatorPosts): number | undefined {

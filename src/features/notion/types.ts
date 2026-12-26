@@ -4,6 +4,6 @@ export type DatabaseRow = QueryDataSourceResponse['results'][number];
 
 export interface NotionReadOptions {
     watchlistDataSourceId: string;
-    outliersDataSourceId: string;
+    breakoutsDataSourceId: string;
     monitoringWindowHours: number;
 }
