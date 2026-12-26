@@ -1,20 +1,20 @@
 import { getMonitoringWindow } from '../shared/monitoring-window.js';
 import type { CreatorPosts, Post } from '../shared/types/post.js';
 import type { CreatorStatisticsService } from './creator-statistics/creator-statistics-service.js';
-import { defaultOutlierSelectionOptions, type OutlierSelectionOptions } from './outlier/outlier-service-options.js';
-import type { OutlierSelectionService } from './outlier/outlier-service.js';
+import { defaultOutlierDetectionOptions, type OutlierSelectionOptions } from './outlier/outlier-service-options.js';
+import type { OutlierDetectionService } from './outlier/outlier-service.js';
 
-export class CreatorOutlierService implements OutlierSelectionService, CreatorStatisticsService {
-    constructor(private readonly options: Readonly<OutlierSelectionOptions> = defaultOutlierSelectionOptions) {}
+export class CreatorOutlierService implements OutlierDetectionService, CreatorStatisticsService {
+    constructor(private readonly options: Readonly<OutlierSelectionOptions> = defaultOutlierDetectionOptions) {}
 
     searchForOutliers(
         { username, posts }: CreatorPosts,
         registeredOutlierIds: ReadonlySet<string>,
-        now = new Date(),
+        until = new Date(),
     ): Post[] {
         const getPostsNewerThan = (time: Date): Post[] => posts.filter(post => post.publishedAt > time);
         const { monitoringWindowHours, minBaselinePostCount, outlierMultiplier } = this.options;
-        const { begin: windowStart, end: windowEnd } = getMonitoringWindow(now, monitoringWindowHours);
+        const { begin: windowStart, end: windowEnd } = getMonitoringWindow(until, monitoringWindowHours);
 
         const outliers: Post[] = [];
         for (const candidate of getPostsNewerThan(windowStart)) {

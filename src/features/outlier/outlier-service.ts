@@ -1,9 +1,9 @@
 import type { CreatorPosts, Post } from '../../shared/types/post.js';
 
-export interface OutlierSelectionService {
+export interface OutlierDetectionService {
     searchForOutliers(
         creatorPosts: CreatorPosts,
         registeredOutlierIds: ReadonlySet<string>,
-        now?: Date,
+        until?: Date,
     ): Post[];
 }

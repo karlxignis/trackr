@@ -1,6 +1,7 @@
-import { Client, isFullPage, iterateAllDataSourceRows, type ClientOptions } from '@notionhq/client';
+import { Client, isFullPage, iterateAllDataSourceRows } from '@notionhq/client';
 import { getMonitoringWindow } from '../../shared/monitoring-window.js';
 import type { Creator } from '../../shared/types/creator.js';
+import type { NotionClientOptions } from './notion-client-options.js';
 import type { DatabaseRow, NotionReadOptions } from './types.js';
 
 export interface NotionApiClient {
@@ -10,9 +11,11 @@ export interface NotionApiClient {
 
 export class NotionClient implements NotionApiClient {
     private readonly client: Client;
+    private readonly readOptions: NotionReadOptions;
 
-    constructor(options: ClientOptions, private readonly readOptions: NotionReadOptions) {
-        this.client = new Client(options);
+    constructor({ clientOptions, readOptions }: NotionClientOptions) {
+        this.client = new Client(clientOptions);
+        this.readOptions = readOptions;
     }
 
     async fetchWatchlist(): Promise<Creator[]> {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CreatorOutlierService } from '../src/features/outlier-service.ts';
-import { defaultOutlierSelectionOptions } from '../src/features/outlier/outlier-service-options.ts';
+import { defaultOutlierDetectionOptions } from '../src/features/outlier/outlier-service-options.ts';
 
 const now = new Date('2026-12-25T12:00:00Z');
 const cutoff = new Date('2026-12-22T12:00:00Z');
@@ -49,7 +49,7 @@ test('excludes the exact cutoff and future posts', t => {
 test('warns and uses the default monitoring window when the configured start is invalid', t => {
     t.mock.method(console, 'log', () => {});
     const warn = t.mock.method(console, 'warn', () => {});
-    const options = { ...defaultOutlierSelectionOptions, monitoringWindowHours: Number.MAX_VALUE };
+    const options = { ...defaultOutlierDetectionOptions, monitoringWindowHours: Number.MAX_VALUE };
     const candidate = post('candidate', 8000, new Date(cutoff.getTime() + 1));
     const baseline = post('older', 2000, old);
 
@@ -77,7 +77,7 @@ test('warns and skips when the baseline median is zero', t => {
 
 test('warns and skips when the configured minimum baseline is unavailable', t => {
     const warn = t.mock.method(console, 'warn', () => {});
-    const options = { ...defaultOutlierSelectionOptions, minBaselinePostCount: 2 };
+    const options = { ...defaultOutlierDetectionOptions, minBaselinePostCount: 2 };
 
     assert.deepEqual(select([post('candidate', 8000), post('older', 2000, old)], new Set(), options), []);
     assert.equal(warn.mock.callCount(), 1);
