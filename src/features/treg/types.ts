@@ -7,6 +7,7 @@ export interface TikHubVideo {
         play_count: number;
         digg_count: number;
         share_count: number;
+        collect_count: number;
     };
 }
 

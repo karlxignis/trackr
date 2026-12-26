@@ -6,6 +6,7 @@ export interface Post {
     views: number;
     likes: number;
     shares: number;
+    bookmarks: number;
 }
 
 export interface CreatorPosts {

@@ -118,8 +118,13 @@ export class TikHubClient implements TregApiClient {
         const url = video.share_url?.split('?')[0] ?? '';
 
         const isInvalidVideo = (): boolean => {
-        const metrics = [statistics?.play_count, statistics?.digg_count, statistics?.share_count];
-        const validMetrics = metrics.every(value => Number.isSafeInteger(value) && value >= 0);
+            const metrics = [
+                statistics?.play_count,
+                statistics?.digg_count,
+                statistics?.share_count,
+                statistics?.collect_count,
+            ];
+            const validMetrics = metrics.every(value => Number.isSafeInteger(value) && value >= 0);
             return typeof awemeId !== 'string'
                 || !awemeId
                 || !url
@@ -139,6 +144,7 @@ export class TikHubClient implements TregApiClient {
             views: statistics.play_count,
             likes: statistics.digg_count,
             shares: statistics.share_count,
+            bookmarks: statistics.collect_count,
         };
     };
 }
