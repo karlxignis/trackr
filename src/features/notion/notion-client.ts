@@ -1,12 +1,11 @@
 import { Client, isFullPage, iterateAllDataSourceRows, type ClientOptions } from '@notionhq/client';
+import { getMonitoringWindow } from '../../shared/monitoring-window.js';
 import type { Creator } from '../../shared/types/creator.js';
 import type { DatabaseRow, NotionReadOptions } from './types.js';
 
-const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
-
 export interface NotionApiClient {
     fetchWatchlist(): Promise<Creator[]>;
-    fetchOutliers(): Promise<Set<string>>;
+    fetchOutliers(until?: Date): Promise<Set<string>>;
 }
 
 export class NotionClient implements NotionApiClient {
@@ -35,8 +34,8 @@ export class NotionClient implements NotionApiClient {
         return creators;
     }
 
-    async fetchOutliers(): Promise<Set<string>> {
-        const { begin, end } = this.getTimeWindow();
+    async fetchOutliers(until = new Date()): Promise<Set<string>> {
+        const { begin, end } = this.getTimeWindow(until);
         const rows = iterateAllDataSourceRows(this.client, {
             data_source_id: this.readOptions.outliersDataSourceId,
             result_type: 'page',
@@ -60,12 +59,8 @@ export class NotionClient implements NotionApiClient {
         return videoIds;
     }
 
-    private readonly getTimeWindow = (): { begin: Date; end: Date } => {
-        const end = new Date();
-        const windowMilliseconds = this.readOptions.monitoringWindowHours * MILLISECONDS_PER_HOUR;
-        const begin = new Date(end.getTime() - windowMilliseconds);
-        return { begin, end };
-    };
+    private readonly getTimeWindow = (until: Date): { begin: Date; end: Date } =>
+        getMonitoringWindow(until, this.readOptions.monitoringWindowHours);
 
     private readonly mapRowToCreator = (row: DatabaseRow): Creator | undefined => {
         if (!isFullPage(row)) {
