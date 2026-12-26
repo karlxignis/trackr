@@ -1,11 +1,11 @@
 import { getMonitoringWindow } from '../shared/monitoring-window.js';
 import type { CreatorPosts, Post } from '../shared/types/post.js';
 import type { CreatorStatisticsService } from './creator-statistics/creator-statistics-service.js';
-import { defaultOutlierDetectionOptions, type OutlierSelectionOptions } from './outlier/outlier-service-options.js';
+import { defaultOutlierDetectionOptions, type OutlierDetectionOptions } from './outlier/outlier-service-options.js';
 import type { OutlierDetectionService } from './outlier/outlier-service.js';
 
 export class CreatorOutlierService implements OutlierDetectionService, CreatorStatisticsService {
-    constructor(private readonly options: Readonly<OutlierSelectionOptions> = defaultOutlierDetectionOptions) {}
+    constructor(private readonly options: Readonly<OutlierDetectionOptions> = defaultOutlierDetectionOptions) {}
 
     searchForOutliers(
         { username, posts }: CreatorPosts,
@@ -53,14 +53,6 @@ export class CreatorOutlierService implements OutlierDetectionService, CreatorSt
 
             const multiplier = candidate.views / medianViews;
             if (multiplier >= outlierMultiplier) {
-                console.log('Detected outlier', {
-                    username,
-                    awemeId: candidate.awemeId,
-                    url: candidate.url,
-                    views: candidate.views,
-                    medianViews,
-                    multiplier,
-                });
                 outliers.push(candidate);
             }
         }
@@ -78,8 +70,6 @@ export class CreatorOutlierService implements OutlierDetectionService, CreatorSt
             return undefined;
         }
 
-        const median = (lowerMiddle + upperMiddle) / 2;
-        console.log(`Median views for ${username}: ${median}`);
-        return median;
+        return (lowerMiddle + upperMiddle) / 2;
     }
 }

@@ -1,20 +1,20 @@
 import { defaultMonitoringWindowHours, loadMonitoringWindowHours } from '../../shared/monitoring-window.js';
 
-export interface OutlierSelectionOptions {
+export interface OutlierDetectionOptions {
     monitoringWindowHours: number;
     outlierMultiplier: number;
     minBaselinePostCount: number;
 }
 
-export const defaultOutlierDetectionOptions: Readonly<OutlierSelectionOptions> = {
+export const defaultOutlierDetectionOptions: Readonly<OutlierDetectionOptions> = {
     monitoringWindowHours: defaultMonitoringWindowHours,
-    outlierMultiplier: 4,
+    outlierMultiplier: 3,
     minBaselinePostCount: 1,
 };
 
-export const loadOutlierDetectionOptions = (): OutlierSelectionOptions => {
+export const loadOutlierDetectionOptions = (): OutlierDetectionOptions => {
     const monitoringWindowHours = loadMonitoringWindowHours();
-    const maxPostCount = Number(process.env.MAX_POST_COUNT ?? 30);
+    const maxPostCount = Number(process.env.MAX_POST_COUNT);
     if (!Number.isSafeInteger(maxPostCount) || maxPostCount < 1) {
         throw new Error('MAX_POST_COUNT must be a positive integer.');
     }

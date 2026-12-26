@@ -29,7 +29,6 @@ export class NotionClient implements NotionApiClient {
         for await (const row of rows) {
             const creator = this.mapRowToCreator(row);
             if (creator) {
-                console.log('Retrieved creator:', creator);
                 creators.push(creator);
             }
         }

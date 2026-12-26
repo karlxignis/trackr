@@ -21,17 +21,17 @@ const post = (awemeId, views, publishedAt = now) => ({
 const select = (posts, registeredOutlierIds = new Set(), options) =>
     new CreatorOutlierService(options).searchForOutliers({ username, posts }, registeredOutlierIds, now);
 
-test('qualifies at 4× using one older comparison post', t => {
+test('qualifies at 3× using one older comparison post', t => {
     const log = t.mock.method(console, 'log', () => {});
-    const candidate = post('candidate', 8000);
+    const candidate = post('candidate', 6000);
     const baseline = post('older', 2000, old);
 
     assert.deepEqual(select([candidate, baseline]), [candidate]);
-    assert.deepEqual(select([{ ...candidate, views: 7999 }, baseline]), []);
+    assert.deepEqual(select([{ ...candidate, views: 5999 }, baseline]), []);
     const detections = log.mock.calls.filter(({ arguments: args }) => args[0] === 'Detected outlier');
     assert.equal(detections.length, 1);
     assert.equal(detections[0].arguments[1].medianViews, 2000);
-    assert.equal(detections[0].arguments[1].multiplier, 4);
+    assert.equal(detections[0].arguments[1].multiplier, 3);
 });
 
 test('excludes the exact cutoff and future posts', t => {
