@@ -7,3 +7,8 @@ export interface Post {
     likes: number;
     shares: number;
 }
+
+export interface CreatorPosts {
+    username: string;
+    posts: Post[];
+}
