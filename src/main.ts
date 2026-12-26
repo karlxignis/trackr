@@ -1,8 +1,11 @@
-import type { ClientOptions } from '@notionhq/client';
 import { loadsClientOptions as loadClientOptions } from './features/notion/notion-client-options.js';
 import { NotionClient } from './features/notion/notion-client.js';
-import type { CreatorWatchlist } from './shared/types/creator.js';
 
-const options: ClientOptions = loadClientOptions();
-const notion = new NotionClient(options);
-const watchlist: CreatorWatchlist = await notion.fetchWatchlist();
+const { clientOptions, readOptions } = loadClientOptions();
+const notion = new NotionClient(clientOptions, readOptions);
+const [watchlist, registeredOutliers] = await Promise.all([
+    notion.fetchWatchlist(),
+    notion.fetchOutliers(),
+]);
+
+console.log(`Loaded ${watchlist.length} creators and ${registeredOutliers.size} registered outlier IDs.`);
