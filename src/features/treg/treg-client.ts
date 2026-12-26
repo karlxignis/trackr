@@ -4,6 +4,7 @@ import type { TikHubPostsResponse, TikHubVideo } from './types.js';
 
 const POSTS_ENDPOINT = 'https://treg.to/call/tikhub.tiktok-app-v3-fetch-user-post-videos-v3';
 const MAX_PAGE_SIZE = 20;
+const MAX_EXTRA_PAGE_REQUESTS = 3;
 
 export interface TregApiClient {
     fetchCreatorPosts(username: string): Promise<CreatorPosts | undefined>;
@@ -24,6 +25,7 @@ export class TikHubClient implements TregApiClient {
         }
 
         try {
+            const requestLimit = Math.ceil(this.options.maxPostCount / MAX_PAGE_SIZE) + MAX_EXTRA_PAGE_REQUESTS;
             const posts = new Map<string, Post>();
             const seenCursors = new Set<number>();
             let oldestUnpinnedTime = Infinity;
@@ -31,6 +33,12 @@ export class TikHubClient implements TregApiClient {
             let remaining = this.options.maxPostCount;
 
             while (remaining > 0) {
+                
+                if (seenCursors.size >= requestLimit) {
+                    console.warn(`TikHub request limit reached for @${handle}.`, { requestLimit });
+                    return undefined;
+                }
+
                 seenCursors.add(cursor);
                 const page = await this.fetchPage(handle, cursor, Math.min(MAX_PAGE_SIZE, remaining));
 
@@ -88,6 +96,7 @@ export class TikHubClient implements TregApiClient {
             headers: { 'X-Treg-Token': this.options.apiKey },
             signal: AbortSignal.timeout(30_000),
         });
+
         if (!response.ok) {
             throw new Error(`Treg request for @${username} failed with HTTP ${response.status}.`);
         }
@@ -106,11 +115,19 @@ export class TikHubClient implements TregApiClient {
     private readonly mapVideoToPost = (video: TikHubVideo): Post | undefined => {
         const { aweme_id: awemeId, statistics } = video;
         const publishedAt = new Date(video.create_time * 1000);
-        const url = video.share_url?.split('?')[0];
+        const url = video.share_url?.split('?')[0] ?? '';
+
+        const isInvalidVideo = (): boolean => {
         const metrics = [statistics?.play_count, statistics?.digg_count, statistics?.share_count];
         const validMetrics = metrics.every(value => Number.isSafeInteger(value) && value >= 0);
+            return typeof awemeId !== 'string'
+                || !awemeId
+                || !url
+                || !Number.isFinite(publishedAt.getTime())
+                || !validMetrics;
+        };
 
-        if (typeof awemeId !== 'string' || !awemeId || !url || !Number.isFinite(publishedAt.getTime()) || !validMetrics) {
+        if (isInvalidVideo()) {
             console.warn('Skipping an incomplete TikHub post.', { awemeId });
             return undefined;
         }
