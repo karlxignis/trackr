@@ -15,74 +15,77 @@ export class TikHubClient implements TregApiClient {
         }
     }
 
-    async fetchCreatorPosts(username: string): Promise<CreatorPosts | undefined> {
-        const handle = username.trim().replace(/^@/, '');
-        if (!handle) {
-            console.warn('Skipping TikHub post fetch because a TikTok username is required.');
-            return undefined;
-        }
+    async fetchCreatorPosts(username: string): Promise<CreatorPosts> {
 
-        try {
-            const requestLimit = Math.ceil(this.options.maxPostCount / MAX_PAGE_SIZE) + MAX_EXTRA_PAGE_REQUESTS;
-            const posts = new Map<string, Post>();
-            const seenCursors = new Set<number>();
-            let oldestUnpinnedTime = Infinity;
-            let cursor = 0;
-            let remaining = this.options.maxPostCount;
-
-            while (remaining > 0) {
-                
-                if (seenCursors.size >= requestLimit) {
-                    console.warn(`TikHub request limit reached for @${handle}.`, { requestLimit });
-                    return undefined;
-                }
-
-                seenCursors.add(cursor);
-                const page = await this.fetchPage(handle, cursor, Math.min(MAX_PAGE_SIZE, remaining));
-
-                for (const video of page.aweme_list ?? []) {
-                    const post = this.mapVideoToPost(video);
-                    if (!post) {
-                        continue;
-                    }
-
-                    if (!posts.has(post.awemeId)) {
-                        posts.set(post.awemeId, post);
-                    }
-                    if (!video.is_top) {
-                        oldestUnpinnedTime = Math.min(oldestUnpinnedTime, post.publishedAt.getTime());
-                    }
-                }
-
-                if (!page.has_more) {
-                    break;
-                }
-
-                // Older pinned posts only count once the chronological feed reaches them.
-                const recentPosts = [...posts.values()].filter(post => post.publishedAt.getTime() >= oldestUnpinnedTime);
-                remaining = this.options.maxPostCount - recentPosts.length;
-                if (remaining <= 0) {
-                    break;
-                }
-
-                cursor = page.max_cursor;
-                if (!Number.isSafeInteger(cursor) || seenCursors.has(cursor)) {
-                    console.warn(`TikHub returned an invalid or repeated cursor for @${handle}.`);
-                    return undefined;
-                }
+        const fetchCreatorPosts = async (): Promise<Post[]> => {
+            const handle = username.trim().replace(/^@/, '');
+            if (!handle) {
+                console.warn('Skipping TikHub post fetch because a TikTok username is required.');
+                return [];
             }
 
-            const newestPosts = [...posts.values()]
-                .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime())
-                .slice(0, this.options.maxPostCount);
+            try {
+                const requestLimit = Math.ceil(this.options.maxPostCount / MAX_PAGE_SIZE) + MAX_EXTRA_PAGE_REQUESTS;
+                const posts = new Map<string, Post>();
+                const seenCursors = new Set<number>();
+                let oldestUnpinnedTime = Infinity;
+                let cursor = 0;
+                let remaining = this.options.maxPostCount;
 
-            return { username, posts: newestPosts };
+                while (remaining > 0) {
+                    
+                    if (seenCursors.size >= requestLimit) {
+                        console.warn(`TikHub request limit reached for @${handle}.`, { requestLimit });
+                        return [];
+                    }
 
-        } catch (error) {
-            const reason = error instanceof Error ? error.message : String(error);
-            console.warn(`Could not fetch TikHub posts for @${handle}.`, { reason });
-            return undefined;
-        }
+                    seenCursors.add(cursor);
+                    const page = await this.fetchPage(handle, cursor, Math.min(MAX_PAGE_SIZE, remaining));
+
+                    for (const video of page.aweme_list ?? []) {
+                        const post = this.mapVideoToPost(video);
+                        if (!post) {
+                            continue;
+                        }
+
+                        if (!posts.has(post.awemeId)) {
+                            posts.set(post.awemeId, post);
+                        }
+                        if (!video.is_top) {
+                            oldestUnpinnedTime = Math.min(oldestUnpinnedTime, post.publishedAt.getTime());
+                        }
+                    }
+
+                    if (!page.has_more) {
+                        break;
+                    }
+
+                    // Older pinned posts only count once the chronological feed reaches them.
+                    const recentPosts = [...posts.values()].filter(post => post.publishedAt.getTime() >= oldestUnpinnedTime);
+                    remaining = this.options.maxPostCount - recentPosts.length;
+                    if (remaining <= 0) {
+                        break;
+                    }
+
+                    cursor = page.max_cursor;
+                    if (!Number.isSafeInteger(cursor) || seenCursors.has(cursor)) {
+                        console.warn(`TikHub returned an invalid or repeated cursor for @${handle}.`);
+                        return [];
+                    }
+                }
+
+                return [...posts.values()]
+                    .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime())
+                    .slice(0, this.options.maxPostCount);
+            } catch (error) {
+                const reason = error instanceof Error ? error.message : String(error);
+                console.warn(`Could not fetch TikHub posts for @${handle}.`, { reason });
+                return [];
+            }
+        };
+
+        const posts = await fetchCreatorPosts();
+        return { username, posts };
     }
 
     private readonly fetchPage = async (username: string, cursor: number, count: number) => {
