@@ -2,6 +2,7 @@ import { loadsNotionClientOptions as loadNotionClientOptions } from './features/
 import { NotionClient } from './features/notion/notion-client.js';
 import { loadTregClientOptions } from './features/treg/treg-client-options.js';
 import { TikHubClient } from './features/treg/treg-client.js';
+import type { CreatorPosts } from './shared/types/post.js';
 
 const { clientOptions, readOptions } = loadNotionClientOptions();
 const tregClientOptions = loadTregClientOptions();
@@ -13,3 +14,10 @@ const [watchlist, registeredOutliers] = await Promise.all([
 ]);
 
 console.log(`Loaded ${watchlist.length} creators and ${registeredOutliers.size} registered outlier IDs.`);
+
+for (const { username } of watchlist) {
+    const creatorPosts: CreatorPosts | undefined = await tregClient.fetchCreatorPosts(username);
+    if (creatorPosts) {
+        console.log('Fetched creator posts:', creatorPosts);
+    }
+}
