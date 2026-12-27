@@ -3,6 +3,7 @@ import type { CreatorPosts, Post } from '../shared/types/post.js';
 import type { CreatorStatisticsService } from './creator-statistics/creator-statistics-service.js';
 import { defaultBreakoutDetectionOptions, type BreakoutDetectionOptions } from './breakout/breakout-service-options.js';
 import type { BreakoutDetectionService } from './breakout/breakout-service.js';
+import { logBreakoutVideos } from './breakout/logging.js';
 
 export class CreatorBreakoutService implements BreakoutDetectionService, CreatorStatisticsService {
     constructor(private readonly options: Readonly<BreakoutDetectionOptions> = defaultBreakoutDetectionOptions) {}
@@ -12,6 +13,7 @@ export class CreatorBreakoutService implements BreakoutDetectionService, Creator
         registeredBreakoutIds: ReadonlySet<string>,
         until = new Date(),
     ): Post[] {
+        console.log(`Searching for breakout videos from creator @${username}.`);
         const getPostsNewerThan = (time: Date): Post[] => posts.filter(post => post.publishedAt > time);
         const { monitoringWindowHours, minBaselinePostCount, breakoutMultiplier } = this.options;
         const { begin: windowStart, end: windowEnd } = getMonitoringWindow(until, monitoringWindowHours);
@@ -57,6 +59,7 @@ export class CreatorBreakoutService implements BreakoutDetectionService, Creator
             }
         }
 
+        logBreakoutVideos(username, breakouts);
         return breakouts;
     }
 

@@ -19,7 +19,7 @@ const post = (awemeId, views, publishedAt = now) => ({
 });
 
 const select = (posts, registeredBreakoutIds = new Set(), options) =>
-    new CreatorBreakoutService(options).searchForBreakouts({ username, posts }, registeredBreakoutIds, now);
+    new CreatorBreakoutService(options).searchForBreakoutVideos({ username, posts }, registeredBreakoutIds, now);
 
 test('qualifies at 3× using one older comparison post', () => {
     const candidate = post('candidate', 6000);

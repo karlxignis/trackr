@@ -8,7 +8,7 @@ export interface BreakoutDetectionOptions {
 
 export const defaultBreakoutDetectionOptions: Readonly<BreakoutDetectionOptions> = {
     monitoringWindowHours: defaultMonitoringWindowHours,
-    breakoutMultiplier: 3,
+    breakoutMultiplier: 4,
     minBaselinePostCount: 1,
 };
 
