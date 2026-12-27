@@ -1,0 +1,46 @@
+name: Trackr
+
+on:
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      sandbox:
+        description: Detect breakout videos without saving to Notion
+        type: boolean
+        default: true
+
+concurrency:
+  group: trackr
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  trackr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+      - name: Run Trackr
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          TREG_API_KEY: ${{ secrets.TREG_API_KEY }}
+          NOTION_WATCHLIST_DATA_SOURCE_ID: ${{ vars.NOTION_WATCHLIST_DATA_SOURCE_ID }}
+          NOTION_BREAKOUTS_DATA_SOURCE_ID: ${{ vars.NOTION_BREAKOUTS_DATA_SOURCE_ID }}
+          MAX_POST_COUNT: '30'
+          SANDBOX: ${{ github.event_name == 'workflow_dispatch' && inputs.sandbox }}
+        run: |
+          if [ "$SANDBOX" = "true" ]; then
+            npm run sandbox
+          else
+            npm start
+          fi
