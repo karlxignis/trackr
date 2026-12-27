@@ -41,6 +41,16 @@ test('excludes the exact cutoff and future posts', () => {
     assert.deepEqual(select([inFuture, baseline]), []);
 });
 
+test('considers older videos during the initial scan and skips previously saved videos', () => {
+    const service = new CreatorBreakoutService();
+    const candidate = post('candidate', 10000, old);
+    const creatorPosts = { username, posts: [candidate, post('comparison', 2000, old)] };
+
+    assert.deepEqual(service.searchForBreakoutVideos(creatorPosts, new Set(), now), []);
+    assert.deepEqual(service.searchForBreakoutVideos(creatorPosts, new Set(), now, true), [candidate]);
+    assert.deepEqual(service.searchForBreakoutVideos(creatorPosts, new Set([candidate.awemeId]), now, true), []);
+});
+
 test('warns and uses the default monitoring window when the configured start is invalid', t => {
     const warn = t.mock.method(console, 'warn', () => {});
     const options = { ...defaultBreakoutDetectionOptions, monitoringWindowHours: Number.MAX_VALUE };

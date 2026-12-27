@@ -7,8 +7,9 @@ import type { DatabaseRow, NotionReadOptions } from './types.js';
 
 export interface NotionApiClient {
     fetchWatchlist(): Promise<Creator[]>;
-    fetchBreakouts(until?: Date): Promise<Set<string>>;
+    fetchBreakouts(until?: Date, includeOlderVideos?: boolean): Promise<Set<string>>;
     registerBreakoutVideos(registrations: readonly BreakoutVideoRegistration[]): Promise<Set<string>>;
+    markCreatorRegistered(creatorPageId: string): Promise<void>;
 }
 
 export class NotionClient implements NotionApiClient {
@@ -24,7 +25,7 @@ export class NotionClient implements NotionApiClient {
         const rows = iterateAllDataSourceRows(this.client, {
             data_source_id: this.readOptions.watchlistDataSourceId,
             result_type: 'page',
-            filter_properties: ['username', 'url'],
+            filter_properties: ['username', 'url', 'registered'],
         });
 
         const creators: Creator[] = [];
@@ -38,18 +39,20 @@ export class NotionClient implements NotionApiClient {
         return creators;
     }
 
-    async fetchBreakouts(until = new Date()): Promise<Set<string>> {
-        const { begin, end } = this.getTimeWindow(until);
+    async fetchBreakouts(until = new Date(), includeOlderVideos = false): Promise<Set<string>> {
+        const timeWindow = includeOlderVideos ? undefined : this.getTimeWindow(until);
         const rows = iterateAllDataSourceRows(this.client, {
             data_source_id: this.readOptions.breakoutsDataSourceId,
             result_type: 'page',
             filter_properties: ['video_id'],
-            filter: {
-                and: [
-                    { property: 'published_at', date: { after: begin.toISOString() } },
-                    { property: 'published_at', date: { on_or_before: end.toISOString() } },
-                ],
-            },
+            ...(timeWindow && {
+                filter: {
+                    and: [
+                        { property: 'published_at', date: { after: timeWindow.begin.toISOString() } },
+                        { property: 'published_at', date: { on_or_before: timeWindow.end.toISOString() } },
+                    ],
+                },
+            }),
         });
 
         const videoIds = new Set<string>();
@@ -96,6 +99,13 @@ export class NotionClient implements NotionApiClient {
         return registeredIds;
     }
 
+    async markCreatorRegistered(creatorPageId: string): Promise<void> {
+        await this.client.pages.update({
+            page_id: creatorPageId,
+            properties: { registered: { checkbox: true } },
+        });
+    }
+
     private readonly getTimeWindow = (until: Date): { begin: Date; end: Date } =>
         getMonitoringWindow(until, this.readOptions.monitoringWindowHours);
 
@@ -119,7 +129,13 @@ export class NotionClient implements NotionApiClient {
             return undefined;
         }
 
-        return { notionPageId: row.id, username, profileUrl };
+        const registered = row.properties.registered;
+        return {
+            notionPageId: row.id,
+            username,
+            profileUrl,
+            registered: registered?.type === 'checkbox' && registered.checkbox,
+        };
     };
 
     private readonly mapRowToBreakoutVideoId = (row: DatabaseRow): string | undefined => {

@@ -13,15 +13,18 @@ export class CreatorBreakoutService implements BreakoutDetectionService, Breakou
         { username, posts }: CreatorPosts,
         registeredBreakoutIds: ReadonlySet<string>,
         until = new Date(),
+        includeOlderVideos = false,
     ): Post[] {
-        console.log(`Searching for breakout videos from creator @${username}.`);
+        const scan = includeOlderVideos ? 'initial breakout videos' : 'breakout videos';
+        console.log(`Searching for ${scan} from creator @${username}.`);
         const getPostsNewerThan = (time: Date): Post[] => posts.filter(post => post.publishedAt > time);
         const { monitoringWindowHours, minBaselinePostCount, breakoutMultiplier } = this.options;
-        const { begin: windowStart, end: windowEnd } = getMonitoringWindow(until, monitoringWindowHours);
+        const timeWindow = includeOlderVideos ? undefined : getMonitoringWindow(until, monitoringWindowHours);
+        const candidates = timeWindow ? getPostsNewerThan(timeWindow.begin) : posts;
 
         const breakouts: Post[] = [];
-        for (const candidate of getPostsNewerThan(windowStart)) {
-            if (candidate.publishedAt > windowEnd || registeredBreakoutIds.has(candidate.awemeId)) {
+        for (const candidate of candidates) {
+            if (registeredBreakoutIds.has(candidate.awemeId) || (timeWindow && candidate.publishedAt > timeWindow.end)) {
                 continue;
             }
 

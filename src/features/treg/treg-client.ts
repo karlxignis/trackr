@@ -1,5 +1,5 @@
-import type { CreatorPosts, Post } from '../../shared/types/post.js';
-import type { TregApiClient } from './client/api-client.js';
+import type { Post } from '../../shared/types/post.js';
+import type { CreatorPostsFetchResult, TregApiClient } from './client/api-client.js';
 import { loadTregClientOptions, type TregClientOptions } from './treg-client-options.js';
 import type { TikHubPostsResponse, TikHubVideo } from './types.js';
 
@@ -15,7 +15,8 @@ export class TikHubClient implements TregApiClient {
         }
     }
 
-    async fetchCreatorPosts(username: string): Promise<CreatorPosts> {
+    async fetchCreatorPosts(username: string): Promise<CreatorPostsFetchResult> {
+        let fetchSucceeded = false;
 
         const fetchCreatorPosts = async (): Promise<Post[]> => {
             const handle = username.trim().replace(/^@/, '');
@@ -74,9 +75,11 @@ export class TikHubClient implements TregApiClient {
                     }
                 }
 
-                return [...posts.values()]
+                const newestPosts = [...posts.values()]
                     .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime())
                     .slice(0, this.options.maxPostCount);
+                fetchSucceeded = true;
+                return newestPosts;
             } catch (error) {
                 const reason = error instanceof Error ? error.message : String(error);
                 console.warn(`Could not fetch TikHub posts for @${handle}.`, { reason });
@@ -85,7 +88,7 @@ export class TikHubClient implements TregApiClient {
         };
 
         const posts = await fetchCreatorPosts();
-        return { username, posts };
+        return { username, posts, fetchSucceeded };
     }
 
     private readonly fetchPage = async (username: string, cursor: number, count: number) => {

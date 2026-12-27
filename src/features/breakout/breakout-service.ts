@@ -5,5 +5,6 @@ export interface BreakoutDetectionService {
         creatorPosts: CreatorPosts,
         registeredBreakoutIds: ReadonlySet<string>,
         until?: Date,
+        includeOlderVideos?: boolean,
     ): Post[];
 }
