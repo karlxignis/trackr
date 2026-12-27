@@ -1,13 +1,14 @@
 import { Client, isFullPage, iterateAllDataSourceRows } from '@notionhq/client';
 import { getMonitoringWindow } from '../../shared/monitoring-window.js';
 import type { Creator } from '../../shared/types/creator.js';
+import type { BreakoutVideoRegistration } from '../breakout/breakout-registration-service.js';
 import type { NotionClientOptions } from './notion-client-options.js';
-import type { BreakoutVideoRegistration, DatabaseRow, NotionReadOptions } from './types.js';
+import type { DatabaseRow, NotionReadOptions } from './types.js';
 
 export interface NotionApiClient {
     fetchWatchlist(): Promise<Creator[]>;
     fetchBreakouts(until?: Date): Promise<Set<string>>;
-    registerBreakoutVideo(registration: BreakoutVideoRegistration): Promise<void>;
+    registerBreakoutVideos(registrations: readonly BreakoutVideoRegistration[]): Promise<Set<string>>;
 }
 
 export class NotionClient implements NotionApiClient {
@@ -62,24 +63,37 @@ export class NotionClient implements NotionApiClient {
         return videoIds;
     }
 
-    async registerBreakoutVideo({
-        post,
-        creatorPageId,
-        detectedAt,
-        medianViews,
-    }: BreakoutVideoRegistration): Promise<void> {
-        await this.client.pages.create({
-            parent: { type: 'data_source_id', data_source_id: this.readOptions.breakoutsDataSourceId },
-            properties: {
-                video_id: { title: [{ type: 'text', text: { content: post.awemeId } }] },
-                url: { url: post.url },
-                creator: { relation: [{ id: creatorPageId }] },
-                published_at: { date: { start: post.publishedAt.toISOString() } },
-                detected_at: { date: { start: detectedAt.toISOString() } },
-                views: { number: post.views },
-                median_views: { number: medianViews },
-            },
-        });
+    async registerBreakoutVideos(registrations: readonly BreakoutVideoRegistration[]): Promise<Set<string>> {
+        const registeredIds = new Set<string>();
+        for (const { post, creatorPageId, detectedAt, medianViews } of registrations) {
+            if (registeredIds.has(post.awemeId)) {
+                continue;
+            }
+
+            try {
+                await this.client.pages.create({
+                    parent: { type: 'data_source_id', data_source_id: this.readOptions.breakoutsDataSourceId },
+                    properties: {
+                        video_id: { title: [{ type: 'text', text: { content: post.awemeId } }] },
+                        url: { url: post.url },
+                        creator: { relation: [{ id: creatorPageId }] },
+                        published_at: { date: { start: post.publishedAt.toISOString() } },
+                        detected_at: { date: { start: detectedAt.toISOString() } },
+                        views: { number: post.views },
+                        median_views: { number: medianViews },
+                    },
+                });
+                registeredIds.add(post.awemeId);
+            } catch (error) {
+                console.warn('Could not register breakout video in Notion.', {
+                    videoId: post.awemeId,
+                    creatorPageId,
+                    reason: error instanceof Error ? error.message : String(error),
+                });
+            }
+        }
+
+        return registeredIds;
     }
 
     private readonly getTimeWindow = (until: Date): { begin: Date; end: Date } =>

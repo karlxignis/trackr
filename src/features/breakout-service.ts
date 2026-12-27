@@ -1,11 +1,12 @@
 import { getMonitoringWindow } from '../shared/monitoring-window.js';
 import type { CreatorPosts, Post } from '../shared/types/post.js';
+import type { BreakoutRegistrationService, BreakoutVideoRegistration } from './breakout/breakout-registration-service.js';
 import type { CreatorStatisticsService } from './creator-statistics/creator-statistics-service.js';
 import { defaultBreakoutDetectionOptions, type BreakoutDetectionOptions } from './breakout/breakout-service-options.js';
 import type { BreakoutDetectionService } from './breakout/breakout-service.js';
 import { logBreakoutVideos } from './breakout/logging.js';
 
-export class CreatorBreakoutService implements BreakoutDetectionService, CreatorStatisticsService {
+export class CreatorBreakoutService implements BreakoutDetectionService, BreakoutRegistrationService, CreatorStatisticsService {
     constructor(private readonly options: Readonly<BreakoutDetectionOptions> = defaultBreakoutDetectionOptions) {}
 
     searchForBreakoutVideos(
@@ -61,6 +62,31 @@ export class CreatorBreakoutService implements BreakoutDetectionService, Creator
 
         logBreakoutVideos(username, breakouts);
         return breakouts;
+    }
+
+    createBreakoutRegistrations(
+        { username, posts }: CreatorPosts,
+        breakoutVideos: readonly Post[],
+        creatorPageId: string,
+    ): BreakoutVideoRegistration[] {
+        const detectedAt = new Date();
+        const registrations: BreakoutVideoRegistration[] = [];
+
+        for (const post of breakoutVideos) {
+            const baselinePosts = posts.filter(other => other.awemeId !== post.awemeId);
+            const medianViews = this.calculateCreatorViewMedian({ username, posts: baselinePosts });
+            if (medianViews === undefined || !Number.isFinite(medianViews) || medianViews <= 0) {
+                console.warn('Skipping breakout video registration without a positive baseline median.', {
+                    username,
+                    videoId: post.awemeId,
+                });
+                continue;
+            }
+
+            registrations.push({ post, creatorPageId, detectedAt, medianViews });
+        }
+
+        return registrations;
     }
 
     calculateCreatorViewMedian({ username, posts }: CreatorPosts): number | undefined {

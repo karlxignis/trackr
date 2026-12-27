@@ -21,12 +21,13 @@ const post = (awemeId, views, publishedAt = now) => ({
 const select = (posts, registeredBreakoutIds = new Set(), options) =>
     new CreatorBreakoutService(options).searchForBreakoutVideos({ username, posts }, registeredBreakoutIds, now);
 
-test('qualifies at 3× using one older comparison post', () => {
-    const candidate = post('candidate', 6000);
+test('qualifies at the exact threshold using one older comparison post', () => {
     const baseline = post('older', 2000, old);
+    const thresholdViews = baseline.views * defaultBreakoutDetectionOptions.breakoutMultiplier;
+    const candidate = post('candidate', thresholdViews);
 
     assert.deepEqual(select([candidate, baseline]), [candidate]);
-    assert.deepEqual(select([{ ...candidate, views: 5999 }, baseline]), []);
+    assert.deepEqual(select([{ ...candidate, views: thresholdViews - 1 }, baseline]), []);
 });
 
 test('excludes the exact cutoff and future posts', () => {
