@@ -36,7 +36,10 @@ jobs:
           TREG_API_KEY: ${{ secrets.TREG_API_KEY }}
           NOTION_WATCHLIST_DATA_SOURCE_ID: ${{ vars.NOTION_WATCHLIST_DATA_SOURCE_ID }}
           NOTION_BREAKOUTS_DATA_SOURCE_ID: ${{ vars.NOTION_BREAKOUTS_DATA_SOURCE_ID }}
-          MAX_POST_COUNT: '30'
+          MAX_POST_COUNT: ${{ vars.MAX_POST_COUNT || '30' }}
+          MIN_BASELINE_POST_COUNT: ${{ vars.MIN_BASELINE_POST_COUNT || '1' }}
+          BREAKOUT_MULTIPLIER: ${{ vars.BREAKOUT_MULTIPLIER || '4' }}
+          MONITORING_WINDOW_HOURS: ${{ vars.MONITORING_WINDOW_HOURS || '72' }}
           SANDBOX: ${{ github.event_name == 'workflow_dispatch' && inputs.sandbox }}
         run: |
           if [ "$SANDBOX" = "true" ]; then
