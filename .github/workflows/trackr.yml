@@ -34,6 +34,8 @@ jobs:
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           TREG_API_KEY: ${{ secrets.TREG_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           NOTION_WATCHLIST_DATA_SOURCE_ID: ${{ vars.NOTION_WATCHLIST_DATA_SOURCE_ID }}
           NOTION_BREAKOUTS_DATA_SOURCE_ID: ${{ vars.NOTION_BREAKOUTS_DATA_SOURCE_ID }}
           MAX_POST_COUNT: ${{ vars.MAX_POST_COUNT || '30' }}

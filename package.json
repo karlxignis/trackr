@@ -8,7 +8,8 @@
     "dev": "tsx watch src/main.ts",
     "build": "tsc",
     "start": "node dist/main.js",
-    "sandbox": "node --import tsx src/main.ts sandbox"
+    "sandbox": "node --import tsx src/main.ts sandbox",
+    "telegram": "node --import tsx src/features/telegram/send-test-message.ts"
   },
   "repository": {
     "type": "git",
