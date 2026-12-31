@@ -6,11 +6,11 @@ import type { NotionApiClient } from './notion/notion-client.js';
 import type { TelegramApiClient } from './telegram/telegram-client.js';
 import type { TregApiClient } from './treg/client/api-client.js';
 
-export interface CreatorMonitoringService {
+export interface TrackrService {
     monitorWatchlist(sandbox: boolean): Promise<void>;
 }
 
-export class CreatorMonitor implements CreatorMonitoringService {
+export class Trackr implements TrackrService {
     constructor(
         private readonly notionClient: NotionApiClient,
         private readonly tregClient: TregApiClient,

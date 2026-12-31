@@ -73,6 +73,7 @@ export class NotionClient implements NotionApiClient {
         const { results: [row] } = await this.client.dataSources.query({
             data_source_id: this.readOptions.breakoutsDataSourceId,
             page_size: 1,
+            filter_properties: ['url', 'creator', 'published_at', 'views', 'median_views'],
         });
 
         return row ? this.mapRowToBreakoutVideoNotification(row) : undefined;
