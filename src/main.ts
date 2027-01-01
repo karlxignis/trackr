@@ -8,10 +8,11 @@ import { loadTrackrOptions } from './shared/types/context.js';
 
 const sandbox = loadSandboxMode();
 const { tregOptions, notionOptions, breakoutDetectionOptions, telegramOptions } = loadTrackrOptions(sandbox);
+const getTelegram = () => telegramOptions ? new TelegramClient(telegramOptions) : undefined;
 const trackr = new Trackr(
     new NotionClient(notionOptions),
     new TikHubClient(tregOptions),
     new CreatorBreakoutService(breakoutDetectionOptions),
-    telegramOptions ? new TelegramClient(telegramOptions) : undefined,
+    getTelegram(),
 );
 await trackr.monitorWatchlist(sandbox);
